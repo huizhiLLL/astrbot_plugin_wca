@@ -46,7 +46,7 @@
 
 ## 外部依赖
 
-- WCA 官方 API、CubeRoot 实时成绩 API、one 平台 API、宿敌接口 `wca.huizhi.pro`、cubing.com 近期比赛接口
+- WCA 官方 API、one 平台 API、宿敌接口 `wca.huizhi.ink`、cubing.com 近期比赛接口
 
 ## 绑定说明
 

@@ -55,7 +55,7 @@ class WCAPlugin(Star):
         self.one_service: WCAOneService | None = None
         self.pr_service: WCAPRService | None = None
         self.prpk_service: WCAPRPKService | None = None
-        self.nemesis_api_base = "https://wca.huizhi.pro"
+        self.nemesis_api_base = "https://wca.huizhi.ink"
         self.command_reaction_feedback = CommandReactionFeedback(
             enabled=bool(config.get("enable_command_reaction", True)),
             emoji_id=int(config.get("command_reaction_emoji_id", 181)),
