@@ -4,13 +4,13 @@
   <h1>WCA 查询</h1>
 
   <p>
-    基于 AstrBot 的 WCA / ONE 成绩查询插件，基于 API 实时查询、对比 
+    基于 AstrBot 的 WCA / ONE 成绩查询、对比与拍照查公式插件
   </p>
 
   <p>
     <img alt="AstrBot Plugin" src="https://img.shields.io/badge/AstrBot-Plugin-2F80ED?style=for-the-badge" />
     <img alt="WCA API" src="https://img.shields.io/badge/WCA-API-EA4335?style=for-the-badge" />
-    <img alt="Version v1.1.16" src="https://img.shields.io/badge/version-v1.1.16-16A34A?style=for-the-badge" />
+    <img alt="Version v1.2.0" src="https://img.shields.io/badge/version-v1.2.0-16A34A?style=for-the-badge" />
   </p>
 </div>
 
@@ -22,12 +22,14 @@
 - **成绩对比**：支持 WCA PK、one PK、同一选手 WCA/one 双平台对比、双平台 PR 与 PRPK
 - **绑定识别**：支持 QQ 绑定 WCAID / oneID，常用查询与 PK 命令可自动识别发送者或被艾特用户
 - **辅助查询**：支持宿敌统计、宿敌列表图、宿敌数据库版本查询、近期中国 WCA 比赛查询
+- **拍照查公式**：引用魔方照片发送“公式”，按 CubeRoot 顺序返回各适用类别的首选公式；引用结果发送数字，展开该类的更多公式
 
 ## 指令
 
 | 命令 | 描述 | 示例 |
 |------|------|------|
 | `/cube帮助` | 展示所有命令 | `/cube帮助` |
+| `公式` | 识别被引用的单张魔方照片 | 引用图片发送 `公式`；引用结果发送 `1` 查看第 1 类的更多公式 |
 | `/wca` | 查询 wca 个人记录| `/wca 2026ZHANG01` |
 | `/wcalive` | 查询包含近期未公示成绩的 WCA 个人记录 | `/wcalive 甘瑞嘉`、`/wcalive 2026GANR01` |
 | `/one` | 查询 one 平台个人记录 | `/one`、`/one @某人`、`/one 1234` |
@@ -47,6 +49,22 @@
 ## 外部依赖
 
 - WCA 官方 API、one 平台 API、宿敌接口 `wca.huizhi.ink`、cubing.com 近期比赛接口
+- 拍照查公式需要服务器安装 **Node.js 22 或更高版本**，Python 依赖沿用 `requirements.txt` 中的 Pillow、aiohttp；运行时无需安装 npm 包。
+
+## 拍照查公式
+
+1. 发送一张三阶魔方斜视照片，拍清完整顶面和两个相邻侧面的顶层。
+2. 引用这张图片，发送 `公式`。
+3. 机器人按 `PLL → OLL → CMLL → COLL → ELL → ZBLL → OLLCP → 1LLL` 的顺序，列出适用类别及各类首选公式。
+4. 引用机器人的结果发送类别编号，例如 `1`，查看该类的更多公式。
+
+使用标准配色，默认前两层已完成；CMLL 允许 M 层未复原，左右两侧块必须完成。请保持照片中的持方执行，每类、每条公式都从原照片状态独立开始，公式已包含所需的顶层调整（AUF）。识别无法确定时会提示重拍；有多个候选状态时，仅返回对全部候选均有效的公式。
+
+支持静态 JPG、PNG、WebP，单图不超过 8 MiB、最长边不超过 4096 像素且不超过 1600 万像素。每次只处理一个查询，忙时提示稍后重试。结果在当前群或私聊内保留 30 分钟，插件重载后失效。引用消息需要平台适配器提供原图内容；数字展开目前支持 QQ OneBot，其他适配器只返回首选公式。
+
+管理员可在插件配置 `photo_node_path` 填写 Node.js 可执行文件的绝对路径，默认 `node`。如果通过 nvm 安装，须确保 AstrBot 服务能够找到 Node.js，或直接配置其完整路径。缺少 Node.js 只影响拍照功能。
+
+识别在 AstrBot 所在服务器执行，不向 CubeRoot 上传图片；图片在处理后清理。插件随附公式库快照，可离线查询，并在查询后尝试后台更新公式库，更新失败继续使用已有数据。识别规则复用固定版本的 CubeRoot 原内核，来源、构建与维护说明见 [拍照识别维护文档](docs/photo-lookup.md) 和 [第三方说明](third_party/cuberoot/NOTICE.md)。
 
 ## 绑定说明
 
@@ -62,6 +80,12 @@
 
 <details>
 <summary>查看历史版本</summary>
+
+### v1.2.0
+
+- 新增拍照查公式：引用魔方照片发送“公式”，按 CubeRoot 顺序返回各适用类别的首选公式。
+- 引用查询结果发送类别编号，可继续查看对应类别的更多公式。
+- 拍照识别在机器人服务器执行，管理员需安装 Node.js 22 或更高版本。
 
 ### v1.1.18
 

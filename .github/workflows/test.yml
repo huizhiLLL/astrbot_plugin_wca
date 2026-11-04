@@ -1,0 +1,26 @@
+name: Test photo lookup
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  photo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build:photo
+      - run: git diff --exit-code -- photo_runtime/worker.cjs photo_runtime/sources.json
+      - run: python -m pip install -r requirements.txt
+      - run: node tests/check_photo_logic.mjs
+      - run: python -m unittest discover -s tests -v
+      - run: python -m unittest test_rank_label -v

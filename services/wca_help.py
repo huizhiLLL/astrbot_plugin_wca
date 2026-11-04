@@ -43,6 +43,7 @@ def prepare_cube_help_data() -> dict[str, object]:
         "title": "Cube 命令帮助",
         "subtitle": "WCA 与 one 相关命令一览",
         "commands": [
+            {"name": "公式", "desc": "引用魔方照片查公式，再引用结果发送数字查看更多", "example": "引用图片发送 公式；引用结果发送 1"},
             {"name": "/wca", "desc": "查询 WCA 个人成绩", "example": "/wca 李华 或 /wca @某人"},
             {"name": "/wcalive", "desc": "查询包含近期未公示成绩的 WCA 个人成绩", "example": "/wcalive 李华 或 /wcalive @某人"},
             {"name": "/one", "desc": "查询 one 平台个人成绩", "example": "/one 李华 或 /one 1234"},

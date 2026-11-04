@@ -26,9 +26,10 @@ from .services.wca_pk import WCAPKService
 from .services.one_pk import OnePKService
 from .services.pktwo import PKTwoService
 from .services.wca_recent_competitions import RecentCompetitionsService
+from .services.wca_photo import PhotoCommandFilter, PhotoFollowUpFilter, WCAPhotoService
 
 
-@register("wca", "huizhiLLL", "WCA成绩查询插件", "1.1.18")
+@register("wca", "huizhiLLL", "WCA成绩查询与拍照查公式插件", "1.2.0")
 class WCAPlugin(Star):
     """WCA 与 one 成绩查询插件"""
 
@@ -59,6 +60,10 @@ class WCAPlugin(Star):
         self.command_reaction_feedback = CommandReactionFeedback(
             enabled=bool(config.get("enable_command_reaction", True)),
             emoji_id=int(config.get("command_reaction_emoji_id", 181)),
+        )
+        self.photo_service = WCAPhotoService(
+            self.command_reaction_feedback,
+            node_path=str(config.get("photo_node_path", "node")),
         )
 
     async def initialize(self):
@@ -146,6 +151,18 @@ class WCAPlugin(Star):
 
         except Exception as e:
             logger.error(f"WCA 插件初始化失败: {e}")
+
+    @filter.custom_filter(PhotoCommandFilter)
+    async def photo_command(self, event: AstrMessageEvent):
+        """引用一张魔方照片，返回各适用类别的首选公式。"""
+        async for result in self.photo_service.handle(event):
+            yield result
+
+    @filter.custom_filter(PhotoFollowUpFilter)
+    async def photo_follow_up(self, event: AstrMessageEvent):
+        """引用公式查询结果发送类别编号，展开更多公式。"""
+        async for result in self.photo_service.handle_follow_up(event):
+            yield result
 
     @filter.command("cube帮助", alias={"CUBE帮助"})
     async def cube_help_command(self, event: AstrMessageEvent):
@@ -351,6 +368,7 @@ class WCAPlugin(Star):
 
     async def terminate(self):
         """插件销毁"""
+        await self.photo_service.close()
         if self.one_client:
             await self.one_client.close()
         return

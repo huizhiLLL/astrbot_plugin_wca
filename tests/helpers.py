@@ -31,8 +31,9 @@ class Image:
 
 
 class Reply:
-    def __init__(self, sender_id="bot", chain=None, message_str=""):
+    def __init__(self, sender_id="bot", chain=None, message_str="", id="query-1"):
         self.sender_id, self.chain, self.message_str = sender_id, chain, message_str
+        self.id = id
 
 
 class Result:
@@ -46,10 +47,17 @@ class Result:
 
 class Event:
     def __init__(
-        self, text="公式", chain=None, group="group-a", sender="user-a", platform="qq-1"
+        self,
+        text="公式",
+        chain=None,
+        group="group-a",
+        sender="user-a",
+        platform="qq-1",
+        platform_name="test",
     ):
         self.text, self.chain = text, chain or []
         self.group, self.sender, self.platform = group, sender, platform
+        self.platform_name = platform_name
         self.stopped = False
         self.call_llm = True
 
@@ -64,6 +72,9 @@ class Event:
 
     def get_platform_id(self):
         return self.platform
+
+    def get_platform_name(self):
+        return self.platform_name
 
     def get_group_id(self):
         return self.group
