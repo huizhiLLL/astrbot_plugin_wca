@@ -1,0 +1,10 @@
+{
+  "name": "astrbot-plugin-wca-photo-build",
+  "private": true,
+  "scripts": {
+    "build:photo": "node scripts/build_photo_runtime.mjs",
+    "test": "python -m unittest discover -s tests -v"
+  },
+  "engines": { "node": ">=22" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

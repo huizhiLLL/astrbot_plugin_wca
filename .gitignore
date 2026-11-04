@@ -28,10 +28,9 @@ data/
 .cursorignore
 .cursorindexingignore
 
-# docs
-docs/
+# Node build tools (the generated photo worker is tracked)
+node_modules/
 
 # test
 test_wca.py
 /test
-/tests

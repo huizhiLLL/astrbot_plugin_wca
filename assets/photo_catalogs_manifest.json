@@ -1,0 +1,51 @@
+{
+  "downloadedAt": "2026-11-04",
+  "sha256": "18ff027b1c09c017a4a0c007566c435ed1f41fc67599c555dd7e322b01b140b4",
+  "catalogs": {
+    "pll": {
+      "url": "https://api.cuberoot.me/v1/alg/sets/3x3/pll",
+      "cases": 21,
+      "sha256": "8d3b6b5f030ecfe6b5cce30cc173370df03ad8327d23389a01951e36ba1729ef"
+    },
+    "oll": {
+      "url": "https://api.cuberoot.me/v1/alg/sets/3x3/oll",
+      "cases": 57,
+      "sha256": "ef5caf37f51241c094b835be3430375ee252521b069b752e1b19c3149ef97460"
+    },
+    "cmll": {
+      "url": "https://api.cuberoot.me/v1/alg/sets/3x3/cmll",
+      "cases": 42,
+      "sha256": "b699de0640fbc52c30128733f03e062d3a921140a986b1c115a3809a4b9a1caf"
+    },
+    "coll": {
+      "url": "https://api.cuberoot.me/v1/alg/sets/3x3/coll",
+      "cases": 40,
+      "sha256": "78e927233ebd0a8d7cf68c206bb80adbfbaf449f87b6208bbfff44c7a476d69e"
+    },
+    "ell": {
+      "url": "https://api.cuberoot.me/v1/alg/sets/3x3/ell",
+      "cases": 25,
+      "sha256": "d6203656453a97bfe404fb584c37acd2872947080bb0cd0c203c074041d26310"
+    },
+    "zbll": {
+      "url": "https://api.cuberoot.me/v1/alg/sets/3x3/zbll",
+      "cases": 472,
+      "sha256": "e01e86f7278bb038ce9e0f448fefb618750cd8045fa9bf4fbc051e962d6b274d"
+    },
+    "ollcp": {
+      "url": "https://api.cuberoot.me/v1/alg/sets/3x3/ollcp",
+      "cases": 342,
+      "sha256": "a48672537fc4a9d6e1dbcd350ff5bd5e84bd80f2cd8c8be46ff3a3e985f7d0a2"
+    },
+    "1lll": {
+      "url": "https://api.cuberoot.me/v1/alg/sets/3x3/1lll",
+      "cases": 3397,
+      "sha256": "c5b478999ca8bfb6d866fa82a02fcbef7403f4473c8486f9d440f68681fdaa6a"
+    },
+    "oh-cmll": {
+      "url": "https://api.cuberoot.me/v1/alg/sets/3x3/oh-cmll",
+      "cases": 42,
+      "sha256": "24023af0c31db33a373b67688ef0efc1b7bb74287bf492de1a84171f26db26d9"
+    }
+  }
+}
