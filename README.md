@@ -10,7 +10,7 @@
   <p>
     <img alt="AstrBot Plugin" src="https://img.shields.io/badge/AstrBot-Plugin-2F80ED?style=for-the-badge" />
     <img alt="WCA API" src="https://img.shields.io/badge/WCA-API-EA4335?style=for-the-badge" />
-    <img alt="Version v1.2.0" src="https://img.shields.io/badge/version-v1.2.0-16A34A?style=for-the-badge" />
+    <img alt="Version v1.2.1" src="https://img.shields.io/badge/version-v1.2.1-16A34A?style=for-the-badge" />
   </p>
 </div>
 
@@ -58,6 +58,8 @@
 3. 机器人按 `PLL → OLL → CMLL → COLL → ELL → ZBLL → OLLCP → 1LLL` 的顺序，列出适用类别及各类首选公式。
 4. 引用机器人的结果发送类别编号，例如 `1`，查看该类的更多公式。
 
+引用公式结果发送数字时，优先展开公式；普通数字命令仍可用于打乱插件。
+
 使用标准配色，默认前两层已完成；CMLL 允许 M 层未复原，左右两侧块必须完成。请保持照片中的持方执行，每类、每条公式都从原照片状态独立开始，公式已包含所需的顶层调整（AUF）。识别无法确定时会提示重拍；有多个候选状态时，仅返回对全部候选均有效的公式。
 
 支持静态 JPG、PNG、WebP，单图不超过 8 MiB、最长边不超过 4096 像素且不超过 1600 万像素。每次只处理一个查询，忙时提示稍后重试。结果在当前群或私聊内保留 30 分钟，插件重载后失效。引用消息需要平台适配器提供原图内容；数字展开目前支持 QQ OneBot，其他适配器只返回首选公式。
@@ -80,6 +82,10 @@
 
 <details>
 <summary>查看历史版本</summary>
+
+### v1.2.1
+
+- 修复引用公式结果发送编号时，同时触发打乱插件数字命令的问题。
 
 ### v1.2.0
 

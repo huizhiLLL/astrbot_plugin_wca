@@ -29,7 +29,7 @@ from .services.wca_recent_competitions import RecentCompetitionsService
 from .services.wca_photo import PhotoCommandFilter, PhotoFollowUpFilter, WCAPhotoService
 
 
-@register("wca", "huizhiLLL", "WCA成绩查询与拍照查公式插件", "1.2.0")
+@register("wca", "huizhiLLL", "WCA成绩查询与拍照查公式插件", "1.2.1")
 class WCAPlugin(Star):
     """WCA 与 one 成绩查询插件"""
 
@@ -158,11 +158,15 @@ class WCAPlugin(Star):
         async for result in self.photo_service.handle(event):
             yield result
 
-    @filter.custom_filter(PhotoFollowUpFilter)
+    @filter.custom_filter(PhotoFollowUpFilter, priority=10)
     async def photo_follow_up(self, event: AstrMessageEvent):
         """引用公式查询结果发送类别编号，展开更多公式。"""
-        async for result in self.photo_service.handle_follow_up(event):
-            yield result
+        try:
+            async for result in self.photo_service.handle_follow_up(event):
+                await event.send(result)
+        finally:
+            # 先发完所有页再结束事件，避免后续数字命令接管或截断结果。
+            event.stop_event()
 
     @filter.command("cube帮助", alias={"CUBE帮助"})
     async def cube_help_command(self, event: AstrMessageEvent):
