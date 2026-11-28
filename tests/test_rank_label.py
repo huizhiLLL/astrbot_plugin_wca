@@ -1,6 +1,8 @@
 import unittest
 
-from core.wca_formatting import _rank_label
+from helpers import module
+
+_rank_label = module("core.wca_formatting")._rank_label
 
 
 class RankLabelTests(unittest.TestCase):

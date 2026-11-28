@@ -1,7 +1,9 @@
 import sys
 import types
 import unittest
+from unittest.mock import patch
 
+from helpers import module
 
 api = types.ModuleType("astrbot.api")
 api.logger = types.SimpleNamespace(warning=lambda *args, **kwargs: None)
@@ -9,12 +11,13 @@ star = types.ModuleType("astrbot.api.star")
 star.StarTools = object
 event = types.ModuleType("astrbot.api.event")
 event.AstrMessageEvent = object
-sys.modules.setdefault("astrbot", types.ModuleType("astrbot"))
-sys.modules.setdefault("astrbot.api", api)
-sys.modules.setdefault("astrbot.api.star", star)
-sys.modules.setdefault("astrbot.api.event", event)
-
-from data.plugins.astrbot_plugin_wca.core.wca_live_query import WCALiveQuery
+with patch.dict(sys.modules, {
+    "astrbot": types.ModuleType("astrbot"),
+    "astrbot.api": api,
+    "astrbot.api.star": star,
+    "astrbot.api.event": event,
+}):
+    WCALiveQuery = module("core.wca_live_query").WCALiveQuery
 
 
 class LiveMergeTests(unittest.TestCase):

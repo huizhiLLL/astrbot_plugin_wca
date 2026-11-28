@@ -30,7 +30,6 @@ npm run build:photo
 python -m pip install -r requirements.txt
 node tests/check_photo_logic.mjs
 python -m unittest discover -s tests -v
-python -m unittest test_rank_label -v
 ```
 
 `tests/check_photo_logic.mjs` 对不同状态及四种 AUF 模拟验解，并覆盖 CMLL 的 M 层例外、ELL、复原态和多候选共同验证。Python 测试覆盖真实 PNG 解码到公式的完整链路、错误和进程回收、后台更新及聊天引用缓存。服务测试使用框架替身，真实平台的图片拉取和消息发送仍需在 AstrBot 中验收。
