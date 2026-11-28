@@ -7,7 +7,7 @@ from astrbot.api import logger
 
 from ..clients.cuberoot_live_api import CubeRootLiveAPIClient
 from .wca_formatting import EVENT_FORMAT_MAP, EVENT_ID_MAP, EVENT_ORDER
-from .wca_person_lookup import WCAPersonLookupService
+from .wca_person_lookup import PersonLookupResult, WCAPersonLookupService
 from .wca_query import WCAQuery
 
 
@@ -194,12 +194,15 @@ class WCALiveCommandService:
         self.bindings = bindings
         self.lookup = WCAPersonLookupService(query.wca_query)
 
-    async def handle(self, event):
+    async def handle(self, event, selected=None):
         from .wca_bindings import resolve_bound_wca_search_input
 
-        search_input, missing_binding, qq_id = resolve_bound_wca_search_input(
-            event, self.bindings
-        )
+        if selected is None:
+            search_input, missing_binding, qq_id = resolve_bound_wca_search_input(
+                event, self.bindings
+            )
+        else:
+            search_input, missing_binding, qq_id = self.lookup.get_person_id(selected), None, None
         if missing_binding == "target":
             yield event.plain_result(f"这个 QQ（{qq_id}）还没有绑定 WCAID 呢").use_t2i(False)
             return
@@ -215,15 +218,17 @@ class WCALiveCommandService:
             return
 
         try:
-            result = await self.lookup.resolve_unique(search_input)
+            result = (PersonLookupResult(status="ok", picked=selected) if selected is not None
+                      else await self.lookup.resolve_unique(search_input))
             if result.status == "not_found":
                 yield event.plain_result(f"抱歉啦，没有找到关于 {search_input} 的信息哦").use_t2i(False)
                 return
             if result.status == "ambiguous":
-                yield event.plain_result(
-                    self.lookup.format_multiple_persons_prompt(result.persons or [], "/wcalive [WCAID]")
-                ).use_t2i(False)
+                prompt = await self.selection.send(event, self.lookup, result.persons or [], "/wcalive [WCAID]", "wcalive")
+                if prompt is not None:
+                    yield prompt
                 return
+
             picked = result.picked or {}
             person_info = self.lookup.get_person_info(picked)
             person_id = str(person_info.get("wca_id", ""))

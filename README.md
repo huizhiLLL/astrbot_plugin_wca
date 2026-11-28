@@ -10,7 +10,7 @@
   <p>
     <img alt="AstrBot Plugin" src="https://img.shields.io/badge/AstrBot-Plugin-2F80ED?style=for-the-badge" />
     <img alt="WCA API" src="https://img.shields.io/badge/WCA-API-EA4335?style=for-the-badge" />
-    <img alt="Version v1.2.1" src="https://img.shields.io/badge/version-v1.2.1-16A34A?style=for-the-badge" />
+    <img alt="Version v1.2.2" src="https://img.shields.io/badge/version-v1.2.1-16A34A?style=for-the-badge" />
   </p>
 </div>
 
@@ -46,6 +46,10 @@
 | `/版本` | 查询宿敌后端当前数据库导出日期 | `/版本` |
 | `/近期比赛` | 查询近期在中国举办的 WCA 比赛 | `/近期比赛` |
 
+## 同名选手选择
+
+`/wca`、`/wcalive`、`/wcapic`、`/宿敌` 和 `/宿敌ls` 搜到多位选手时，引用列表发送序号即可继续原查询（QQ OneBot）。列表最多显示 10 人，按有效成绩项目数降序排列；若候选成绩数据不完整，则按参赛次数排序。候选范围以 WCA 搜索接口返回结果为准。列表在当前群或私聊保留 30 分钟，插件重载后失效，也可直接输入 WCAID 查询。
+
 ## 外部依赖
 
 - WCA 官方 API、one 平台 API、宿敌接口 `wca.huizhi.ink`、cubing.com 近期比赛接口
@@ -64,6 +68,10 @@
 
 <details>
 <summary>查看历史版本</summary>
+
+### v1.2.2
+
+- WCA 单人查询支持引用同名选手列表并发送序号，按有效成绩项目数优先显示。
 
 ### v1.2.1
 

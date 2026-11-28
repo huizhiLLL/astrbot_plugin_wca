@@ -17,7 +17,7 @@ from .wca_formatting import (
     EVENT_ORDER,
     format_person_records_text,
 )
-from .wca_person_lookup import WCAPersonLookupService
+from .wca_person_lookup import PersonLookupResult, WCAPersonLookupService
 
 
 class WCAQuery:
@@ -217,10 +217,13 @@ class WCACommandService:
         self.bindings = bindings
         self.lookup = WCAPersonLookupService(query)
 
-    async def handle(self, event: AstrMessageEvent):
-        search_input, missing_binding, qq_id = resolve_bound_wca_search_input(
-            event, self.bindings
-        )
+    async def handle(self, event: AstrMessageEvent, selected=None):
+        if selected is None:
+            search_input, missing_binding, qq_id = resolve_bound_wca_search_input(
+                event, self.bindings
+            )
+        else:
+            search_input, missing_binding, qq_id = self.lookup.get_person_id(selected), None, None
         if missing_binding == "target":
             yield event.plain_result(
                 f"这个 QQ（{qq_id}）还没有绑定 WCAID 呢"
@@ -244,7 +247,8 @@ class WCACommandService:
             return
 
         try:
-            result = await self.lookup.resolve_unique(search_input)
+            result = (PersonLookupResult(status="ok", picked=selected) if selected is not None
+                      else await self.lookup.resolve_unique(search_input))
             if result.status == "not_found":
                 yield event.plain_result(
                     f"抱歉啦，没有找到关于 {search_input} 的信息哦"
@@ -252,12 +256,9 @@ class WCACommandService:
                 return
 
             if result.status == "ambiguous":
-                yield event.plain_result(
-                    self.lookup.format_multiple_persons_prompt(
-                        result.persons or [],
-                        "/wca [WCAID]",
-                    )
-                ).use_t2i(False)
+                prompt = await self.selection.send(event, self.lookup, result.persons or [], "/wca [WCAID]", "wca")
+                if prompt is not None:
+                    yield prompt
                 return
 
             picked = result.picked or {}

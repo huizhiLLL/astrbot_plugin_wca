@@ -6,7 +6,7 @@ from astrbot.api.event import AstrMessageEvent
 from ..core.pillow_cards import render_wca_nemesis_list_card
 from ..core.reaction_feedback import CommandReactionFeedback
 from ..core.wca_bindings import WCABindingStore, resolve_bound_wca_search_input
-from ..core.wca_person_lookup import WCAPersonLookupService
+from ..core.wca_person_lookup import PersonLookupResult, WCAPersonLookupService
 from ..core.wca_query import WCAQuery
 
 
@@ -98,19 +98,22 @@ class WCANemesisService:
         self.reaction_feedback = reaction_feedback
         self.bindings = bindings
 
-    async def handle(self, event: AstrMessageEvent):
-        async for result in self._handle(event, image_list=False):
+    async def handle(self, event: AstrMessageEvent, selected=None):
+        async for result in self._handle(event, image_list=False, selected=selected):
             yield result
 
-    async def handle_list(self, event: AstrMessageEvent):
+    async def handle_list(self, event: AstrMessageEvent, selected=None):
         event.should_call_llm(True)
-        async for result in self._handle(event, image_list=True):
+        async for result in self._handle(event, image_list=True, selected=selected):
             yield result
 
-    async def _handle(self, event: AstrMessageEvent, *, image_list: bool):
-        search_input, missing_binding, qq_id = resolve_bound_wca_search_input(
-            event, self.bindings
-        )
+    async def _handle(self, event: AstrMessageEvent, *, image_list: bool, selected=None):
+        if selected is None:
+            search_input, missing_binding, qq_id = resolve_bound_wca_search_input(
+                event, self.bindings
+            )
+        else:
+            search_input, missing_binding, qq_id = self.lookup.get_person_id(selected), None, None
         if missing_binding == "target":
             yield event.plain_result(
                 f"这个 QQ（{qq_id}）还没有绑定 WCAID 呢"
@@ -136,7 +139,8 @@ class WCANemesisService:
 
         try:
             await self.reaction_feedback.send_processing_reaction(event)
-            result = await self.lookup.resolve_unique(search_input)
+            result = (PersonLookupResult(status="ok", picked=selected) if selected is not None
+                      else await self.lookup.resolve_unique(search_input))
             if result.status == "not_found":
                 yield event.plain_result(
                     f"抱歉啦，没有找到关于 {search_input} 的信息哦\n"
@@ -145,13 +149,9 @@ class WCANemesisService:
                 return
 
             if result.status == "ambiguous":
-                command = "/宿敌ls <WCAID>" if image_list else "/宿敌 <WCAID>"
-                yield event.plain_result(
-                    self.lookup.format_multiple_persons_prompt(
-                        result.persons or [],
-                        command,
-                    )
-                ).use_t2i(False)
+                prompt = await self.selection.send(event, self.lookup, result.persons or [], "/宿敌ls <WCAID>" if image_list else "/宿敌 <WCAID>", "nemesis_list" if image_list else "nemesis")
+                if prompt is not None:
+                    yield prompt
                 return
 
             picked = result.picked or {}

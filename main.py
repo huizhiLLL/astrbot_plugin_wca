@@ -27,9 +27,10 @@ from .services.one_pk import OnePKService
 from .services.pktwo import PKTwoService
 from .services.wca_recent_competitions import RecentCompetitionsService
 from .services.wca_photo import PhotoCommandFilter, PhotoFollowUpFilter, WCAPhotoService
+from .services.wca_selection import WCASelectionFilter, WCASelectionService
 
 
-@register("wca", "huizhiLLL", "WCA成绩查询与拍照查公式插件", "1.2.1")
+@register("wca", "huizhiLLL", "WCA成绩查询与拍照查公式插件", "1.2.2")
 class WCAPlugin(Star):
     """WCA 与 one 成绩查询插件"""
 
@@ -61,6 +62,7 @@ class WCAPlugin(Star):
             enabled=bool(config.get("enable_command_reaction", True)),
             emoji_id=int(config.get("command_reaction_emoji_id", 181)),
         )
+        self.selection_service = WCASelectionService()
         self.photo_service = WCAPhotoService(
             self.command_reaction_feedback,
             node_path=str(config.get("photo_node_path", "node")),
@@ -147,10 +149,33 @@ class WCAPlugin(Star):
                 self.wca_bindings,
                 self.one_bindings,
             )
+            for service in (self.wca_command_service, self.wca_live_command_service, self.wca_pic, self.wca_nemesis):
+                service.selection = self.selection_service
             logger.info("WCA 插件初始化完成")
 
         except Exception as e:
             logger.error(f"WCA 插件初始化失败: {e}")
+
+    @filter.custom_filter(WCASelectionFilter, priority=10)
+    async def wca_selection_follow_up(self, event: AstrMessageEvent):
+        """引用选手列表发送序号，继续原来的查询。"""
+        event.should_call_llm(False)
+        try:
+            selected, command, error = self.selection_service.resolve(event)
+            if error:
+                await event.send(event.plain_result(error).use_t2i(False))
+                return
+            handlers = {
+                "wca": self.wca_command_service.handle,
+                "wcalive": self.wca_live_command_service.handle,
+                "wcapic": self.wca_pic.handle,
+                "nemesis": self.wca_nemesis.handle,
+                "nemesis_list": self.wca_nemesis.handle_list,
+            }
+            async for result in handlers[command](event, selected=selected):
+                await event.send(result)
+        finally:
+            event.stop_event()
 
     @filter.custom_filter(PhotoCommandFilter)
     async def photo_command(self, event: AstrMessageEvent):

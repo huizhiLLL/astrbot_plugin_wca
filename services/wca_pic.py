@@ -9,7 +9,7 @@ from .wca_pic_template import format_person_records_for_pic
 from ..core.pillow_cards import render_wca_person_card
 from ..core.reaction_feedback import CommandReactionFeedback
 from ..core.wca_bindings import WCABindingStore, resolve_bound_wca_search_input
-from ..core.wca_person_lookup import WCAPersonLookupService
+from ..core.wca_person_lookup import PersonLookupResult, WCAPersonLookupService
 from ..core.wca_query import WCAQuery
 
 
@@ -29,11 +29,14 @@ class WCAPicService:
         self.reaction_feedback = reaction_feedback
         self.lookup = WCAPersonLookupService(query)
 
-    async def handle(self, event: AstrMessageEvent):
+    async def handle(self, event: AstrMessageEvent, selected=None):
         event.should_call_llm(True)
-        search_input, missing_binding, qq_id = resolve_bound_wca_search_input(
-            event, self.bindings
-        )
+        if selected is None:
+            search_input, missing_binding, qq_id = resolve_bound_wca_search_input(
+                event, self.bindings
+            )
+        else:
+            search_input, missing_binding, qq_id = self.lookup.get_person_id(selected), None, None
 
         if missing_binding == "target":
             yield event.plain_result(
@@ -64,7 +67,8 @@ class WCAPicService:
             ).use_t2i(False)
 
         try:
-            result = await self.lookup.resolve_unique(search_input)
+            result = (PersonLookupResult(status="ok", picked=selected) if selected is not None
+                      else await self.lookup.resolve_unique(search_input))
             if result.status == "not_found":
                 yield event.plain_result(
                     f"抱歉啦，没有找到关于 {search_input} 的信息哦\n"
@@ -73,12 +77,9 @@ class WCAPicService:
                 return
 
             if result.status == "ambiguous":
-                yield event.plain_result(
-                    self.lookup.format_multiple_persons_prompt(
-                        result.persons or [],
-                        "/wcapic <WCAID>",
-                    )
-                ).use_t2i(False)
+                prompt = await self.selection.send(event, self.lookup, result.persons or [], "/wcapic <WCAID>", "wcapic")
+                if prompt is not None:
+                    yield prompt
                 return
 
             picked = result.picked or {}
