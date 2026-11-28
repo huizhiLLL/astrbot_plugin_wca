@@ -1,24 +1,67 @@
-name: Deploy astrbot_plugin_wca
+name: Update AstrBot plugin
 
 on:
-  push:
-    branches:
-      - master
+  workflow_run:
+    workflows: [Test photo lookup]
+    types: [completed]
+    branches: [master]
   workflow_dispatch:
 
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
+permissions: {}
 
+concurrency:
+  group: astrbot-wca-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.HOST }}
-          username: ${{ secrets.USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          port: ${{ secrets.PORT }}
-          script: |
-            set -e
-            cd ${{ secrets.DEPLOY_PATH }}
-            git pull --ff-only
+      - name: Connect and update plugin
+        env:
+          SSH_HOST: ${{ secrets.ASTRBOT_SSH_HOST }}
+          SSH_PORT: ${{ secrets.ASTRBOT_SSH_PORT }}
+          SSH_USER: ${{ secrets.ASTRBOT_SSH_USER }}
+          SSH_KEY: ${{ secrets.ASTRBOT_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.ASTRBOT_SSH_KNOWN_HOSTS }}
+          ASTRBOT_API_KEY: ${{ secrets.ASTRBOT_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$SSH_KEY" > "$HOME/.ssh/astrbot_deploy"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          ssh -i "$HOME/.ssh/astrbot_deploy" -p "$SSH_PORT" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ExitOnForwardFailure=yes -o ConnectTimeout=20 \
+            -f -N -L 127.0.0.1:16185:127.0.0.1:6185 "$SSH_USER@$SSH_HOST"
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+
+          request = urllib.request.Request(
+              'http://127.0.0.1:16185/api/v1/plugins/astrbot_plugin_wca/update',
+              data=b'{}',
+              headers={
+                  'Content-Type': 'application/json',
+                  'X-API-Key': os.environ['ASTRBOT_API_KEY'],
+              },
+              method='POST',
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=300) as response:
+                  body = json.load(response)
+          except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+              raise SystemExit(f'AstrBot update request failed: {type(exc).__name__}') from exc
+          if body.get('status') != 'ok':
+              raise SystemExit(f"AstrBot update failed: {body.get('message', 'unknown error')}")
+          print('AstrBot reports the plugin update and reload completed.')
+          PY
