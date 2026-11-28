@@ -1,5 +1,5 @@
 <div align="center">
-  <img src=".github/assets/logo.png" alt="WCA 查询 logo" width="128" height="128" />
+  <img src="logo.png" alt="WCA 查询 logo" width="128" height="128" />
 
   <h1>WCA 查询</h1>
 
@@ -10,7 +10,7 @@
   <p>
     <img alt="AstrBot Plugin" src="https://img.shields.io/badge/AstrBot-Plugin-2F80ED?style=for-the-badge" />
     <img alt="WCA API" src="https://img.shields.io/badge/WCA-API-EA4335?style=for-the-badge" />
-    <img alt="Version v1.2.2" src="https://img.shields.io/badge/version-v1.2.1-16A34A?style=for-the-badge" />
+    <img alt="Version v1.2.2" src="https://img.shields.io/badge/version-v1.2.2-16A34A?style=for-the-badge" />
   </p>
 </div>
 
@@ -22,45 +22,29 @@
 - **成绩对比**：支持 WCA PK、one PK、同一选手 WCA/one 双平台对比、双平台 PR 与 PRPK
 - **绑定识别**：支持 QQ 绑定 WCAID / oneID，常用查询与 PK 命令可自动识别发送者或被艾特用户
 - **辅助查询**：支持宿敌统计、宿敌列表图、宿敌数据库版本查询、近期中国 WCA 比赛查询
-- **拍照查公式**：引用魔方照片发送“公式”，按 CubeRoot 顺序返回各适用类别的首选公式；引用结果发送数字，展开该类的更多公式
+- **拍照查公式**：引用魔方照片发送“公式”，按 CubeRoot 顺序返回各适用类别的首选公式；引用结果发送数字，展开该类的更多公式（需要 Node.js 22 或更高版本）
 
 ## 指令
 
 | 命令 | 描述 | 示例 |
 |------|------|------|
 | `/cube帮助` | 展示所有命令 | `/cube帮助` |
-| `公式` | 识别被引用的单张魔方照片 | 引用图片发送 `公式`；引用结果发送 `1` 查看第 1 类的更多公式 |
-| `/wca` | 查询 wca 个人记录| `/wca 2026ZHANG01` |
-| `/wcalive` | 查询包含近期未公示成绩的 WCA 个人记录 | `/wcalive 甘瑞嘉`、`/wcalive 2026GANR01` |
+| `/wca` | 查询 WCA 个人记录；重名时可引用列表发送序号选择 | `/wca 2026ZHANG01` |
 | `/one` | 查询 one 平台个人记录 | `/one`、`/one @某人`、`/one 1234` |
-| `/wcapic` | 生成个人最佳记录图片 | `/wcapic`、`/wcapic @某人`、`/wcapic 张伟` |
 | `/wcapk` | 比较两位选手的 wca 成绩 | `/wcapk @某人`、`/wcapk @甲 @乙`、`/wcapk 张伟 李华` |
 | `/onepk` | 比较两位选手的 one 成绩 | `/onepk @某人`、`/onepk @甲 @乙`、`/onepk 张伟 李华` |
+| `/wcapic` | 生成个人最佳记录图片 | `/wcapic`、`/wcapic @某人`、`/wcapic 张伟` |
+| `/wcalive` | 查询包含近期未公示成绩的 WCA 个人记录 | `/wcalive 甘瑞嘉`、`/wcalive 2026GANR01` |
 | `/pktwo` | 比较同一选手在 WCA 与 one 两个平台的成绩 | `/pktwo 2026ZHANG01 1234` |
 | `/pr` | 查询双平台 PR；同名可手动指定 WCAID/oneID | `/pr`、`/pr @某人`、`/pr 2026ZHANG01 1234` |
 | `/prpk` | 比较两位选手的双平台 PR 成绩；同名可手动指定双方 WCAID/oneID | `/prpk @某人`、`/prpk @甲 @乙`、`/prpk 李华 张伟` |
-| `/wca绑定` | 将当前 QQ 和 WCAID 绑定 | `/wca绑定 2026ZHANG01` |
-| `/one绑定` | 将当前 QQ 和 oneID 绑定 | `/one绑定 1234` |
 | `/宿敌` | 查询宿敌统计，宿敌数不多时附带明细 | `/宿敌`、`/宿敌 @某人`、`/宿敌 2026ZHANG01` |
 | `/宿敌ls` | 生成宿敌选手列表图片，地区优先且最多展示 50 人 | `/宿敌ls`、`/宿敌ls @某人`、`/宿敌ls 2026ZHANG01` |
-| `/版本` | 查询宿敌后端当前数据库导出日期 | `/版本` |
+| `/wca绑定` | 将当前 QQ 和 WCAID 绑定 | `/wca绑定 2026ZHANG01` |
+| `/one绑定` | 将当前 QQ 和 oneID 绑定 | `/one绑定 1234` |
+| `公式` | 识别被引用的单张魔方照片 | 引用图片发送 `公式`；引用结果发送 `1` 查看第 1 类的更多公式 |
 | `/近期比赛` | 查询近期在中国举办的 WCA 比赛 | `/近期比赛` |
-
-## 同名选手选择
-
-`/wca`、`/wcalive`、`/wcapic`、`/宿敌` 和 `/宿敌ls` 搜到多位选手时，引用列表发送序号即可继续原查询（QQ OneBot）。列表最多显示 10 人，按有效成绩项目数降序排列；若候选成绩数据不完整，则按参赛次数排序。候选范围以 WCA 搜索接口返回结果为准。列表在当前群或私聊保留 30 分钟，插件重载后失效，也可直接输入 WCAID 查询。
-
-## 外部依赖
-
-- WCA 官方 API、one 平台 API、宿敌接口 `wca.huizhi.ink`、cubing.com 近期比赛接口
-
-## 绑定说明
-
-- `/wca绑定 <WCAID或姓名>` 绑定当前 QQ 与 WCA 选手；`/one绑定 <oneID或用户名>` 绑定当前 QQ 与 one 用户。
-- 单人命令支持自查与艾特查询：`/wca`、`/wcapic`、`/宿敌`、`/宿敌ls`、`/one`、`/pr` 可直接使用绑定；带 `@某人` 时查询对方绑定信息。
-- 双人命令支持艾特 PK：`/wcapk`、`/onepk`、`/prpk` 只艾特一个人时默认“自己 vs 对方”，艾特两个人时比较这两个被艾特用户。
-- 双平台命令 `/pr`、`/prpk` 要求目标用户同时绑定 WCAID 与 oneID。
-- 绑定信息保存在插件数据目录下的 `wca_bindings.json` 和 `one_bindings.json`。
+| `/版本` | 查询宿敌后端当前数据库导出日期 | `/版本` |
 
 ---
 
