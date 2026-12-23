@@ -24,9 +24,10 @@ from ..core.photo_results import (
     format_alternatives,
     format_summary,
     matched_categories,
+    puzzle_size,
 )
 
-QUERY_HEADING = re.compile(r"^1\. (?:PLL|OLL|CMLL|COLL|ELL|ZBLL|OLLCP|1LLL) · ")
+QUERY_HEADING = re.compile(r"^1\. [^\n]+ · ")
 
 
 def quoted_query(event: AstrMessageEvent) -> tuple[Comp.Reply, str] | None:
@@ -142,6 +143,18 @@ RECOGNITION_MESSAGES = {
 }
 
 
+def recognition_message(status: str, result: dict) -> str:
+    if status == "invalid" and puzzle_size(result) == 2:
+        assumptions = result.get("assumptions")
+        stage = assumptions.get("pocketStage") if isinstance(assumptions, dict) else None
+        if stage == "last-slot":
+            return "没认出符合条件的二阶状态哦，请确认底面三格同色和标准配色~"
+        return "没认出符合条件的二阶状态哦，请确认底面同色和标准配色~"
+    if status == "invalid" and puzzle_size(result) == 4:
+        return "没认出四阶特殊情况哦，请确认底下三层已复原、棱块已配对并核对标准配色~"
+    return RECOGNITION_MESSAGES.get(status, "")
+
+
 class WCAPhotoService:
     def __init__(self, reaction_feedback):
         self.client = CubeRootPhotoAPIClient()
@@ -190,7 +203,7 @@ class WCAPhotoService:
                     return
                 status = result.get("status")
                 if status in RECOGNITION_MESSAGES:
-                    text = RECOGNITION_MESSAGES[status]
+                    text = recognition_message(status, result)
                 elif matched_categories(result):
                     text = format_summary(result)
                     try:

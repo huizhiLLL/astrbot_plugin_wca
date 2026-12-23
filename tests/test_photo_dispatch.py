@@ -111,3 +111,12 @@ class DispatchTests(unittest.IsolatedAsyncioTestCase):
                     )
                 )
         self.assertTrue(check.filter(Event("2", [Reply(chain=[Plain(SUMMARY)])]), None))
+
+    async def test_pocket_and_four_headings_are_claimed(self):
+        check = service.PhotoFollowUpFilter()
+        for heading in ("1. Ortega OLL · Sune", "1. TCLL+ · 示例", "1. OLL Parity · 示例"):
+            summary = f"{heading}\nR U R'\n\n引用该消息发送编号，查看更多"
+            with self.subTest(heading=heading):
+                self.assertTrue(
+                    check.filter(Event("1", [Reply(message_str=summary)]), None)
+                )

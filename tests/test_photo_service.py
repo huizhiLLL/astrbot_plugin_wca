@@ -45,6 +45,66 @@ def sample_result():
     }
 
 
+def pocket_result():
+    return {
+        "status": "ok",
+        "assumptions": {
+            "f2lSolved": "not-required",
+            "standardColorScheme": True,
+            "puzzleSize": 2,
+            "pocketStage": "eg",
+        },
+        "recognition": {"puzzle": "2x2"},
+        "results": [
+            {
+                "set": "eg1",
+                "status": "found",
+                "match": {"puzzle": "2x2", "name": "EG1-1", "alg": "R U R'"},
+                "alternatives": [{"alg": "R U2 R'"}],
+            },
+            {
+                "set": "ortega-oll",
+                "status": "found",
+                "match": {"puzzle": "2x2", "name": "Sune", "alg": "R U R' U R U2 R'"},
+                "alternatives": [],
+            },
+            {
+                "set": "cll",
+                "status": "found",
+                "match": {"puzzle": "2x2", "name": "CLL-1", "alg": "F R U R' U' F'"},
+                "alternatives": [],
+            },
+        ],
+    }
+
+
+def four_result():
+    return {
+        "status": "ok",
+        "assumptions": {
+            "f2lSolved": "not-required",
+            "standardColorScheme": True,
+            "puzzleSize": 4,
+            "pllParity": True,
+        },
+        "recognition": {"puzzle": "4x4"},
+        "results": [
+            {
+                "set": "pll-parity",
+                "status": "found",
+                "match": {"puzzle": "4x4", "name": "PLL Parity", "alg": "Rw2 R2 U2 Rw2 R2 U2"},
+                "alternatives": [],
+            },
+            {
+                "set": "oll-parity",
+                "status": "found",
+                "match": {"puzzle": "4x4", "name": "OLL Parity", "alg": "Rw U2 x Rw"},
+                "alternatives": [],
+            },
+        ],
+    }
+
+
 class ServiceTests(unittest.IsolatedAsyncioTestCase):
     async def test_quoted_author_at_is_accepted_without_consuming_other_text(self):
         check = service.PhotoCommandFilter()
@@ -227,6 +287,47 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertIn("有点多", output[0])
 
+    async def test_pocket_result_can_be_expanded_by_number(self):
+        self.photo.client.recognize.return_value = pocket_result()
+        text = await self.query()
+        self.assertLess(text.index("1. Ortega OLL · Sune"), text.index("2. CLL · CLL-1"))
+        self.assertLess(text.index("2. CLL · CLL-1"), text.index("3. EG1 · EG1-1"))
+        self.assertTrue(
+            service.PhotoFollowUpFilter().filter(
+                Event("1", [Reply(message_str=text)]), None
+            )
+        )
+        output = await messages(
+            self.photo.handle_follow_up(Event("1", [Reply(message_str=text)]))
+        )
+        self.assertTrue(output[0].startswith("Ortega OLL · Sune"))
+        self.assertIn("R U2 R'", output[0])
+
+    async def test_invalid_message_mentions_puzzle_assumption(self):
+        for result, expected in (
+            (
+                {"status": "invalid", "assumptions": {"puzzleSize": 2}, "results": []},
+                "底面同色",
+            ),
+            (
+                {
+                    "status": "invalid",
+                    "assumptions": {"puzzleSize": 2, "pocketStage": "last-slot"},
+                    "results": [],
+                },
+                "底面三格同色",
+            ),
+            (
+                {"status": "invalid", "assumptions": {"puzzleSize": 4}, "results": []},
+                "底下三层",
+            ),
+        ):
+            self.photo.client.recognize.return_value = result
+            output = await messages(
+                self.photo.handle(Event(chain=[Reply(chain=[Image()])]))
+            )
+            self.assertIn(expected, output[0])
+
 
 class CacheTests(unittest.TestCase):
     def test_concise_summary_for_all_recognized_states(self):
@@ -294,6 +395,47 @@ class CacheTests(unittest.TestCase):
         self.assertGreater(len(pages), 1)
         self.assertTrue(all(len(page) <= 300 for page in pages))
         self.assertIn("101. R U R' U' F F' 99", "\n".join(pages))
+
+    def test_pocket_and_four_results_use_own_order_and_labels(self):
+        pocket = pocket_result()
+        pocket["results"].append(
+            {
+                "set": "ls1",
+                "status": "found",
+                "match": {"puzzle": "2x2", "name": "LS1-1", "alg": "R U R'"},
+            }
+        )
+        text = results.format_summary(pocket)
+        self.assertIn("1. Ortega OLL · Sune", text)
+        self.assertIn("2. CLL · CLL-1", text)
+        self.assertIn("3. EG1 · EG1-1", text)
+        self.assertIn("4. LS1 · LS1-1", text)
+        four = results.format_summary(four_result())
+        self.assertLess(four.index("1. OLL Parity"), four.index("2. PLL Parity"))
+
+    def test_pocket_alternatives_use_friendly_heading(self):
+        category = results.matched_categories(pocket_result())[0]
+        pages = results.format_alternatives(category)
+        self.assertTrue(pages[0].startswith("Ortega OLL · Sune"))
+
+    def test_missing_and_error_items_use_friendly_labels(self):
+        four = four_result()
+        four["results"] = [
+            {"set": "pll-parity", "status": "missing"},
+            {"set": "oll-parity", "status": "error"},
+        ]
+        text = results.format_summary(four)
+        self.assertIn("OLL Parity：公式库暂时用不了呢~", text)
+        self.assertIn("PLL Parity：暂时没找到公式哦~", text)
+
+    def test_puzzle_size_reads_assumptions_or_falls_back(self):
+        self.assertEqual(results.puzzle_size(pocket_result()), 2)
+        self.assertEqual(results.puzzle_size(four_result()), 4)
+        self.assertEqual(results.puzzle_size({"recognition": {"puzzle": "4x4"}}), 4)
+        self.assertEqual(
+            results.puzzle_size({"results": [{"match": {"puzzle": "2x2"}}]}), 2
+        )
+        self.assertEqual(results.puzzle_size({}), 3)
 
 
 class ImageTests(unittest.IsolatedAsyncioTestCase):

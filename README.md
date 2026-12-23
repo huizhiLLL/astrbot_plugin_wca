@@ -10,7 +10,7 @@
   <p>
     <img alt="AstrBot Plugin" src="https://img.shields.io/badge/AstrBot-Plugin-2F80ED?style=for-the-badge" />
     <img alt="WCA API" src="https://img.shields.io/badge/WCA-API-EA4335?style=for-the-badge" />
-    <img alt="Version v1.3.0" src="https://img.shields.io/badge/version-v1.3.0-16A34A?style=for-the-badge" />
+    <img alt="Version v1.4.0" src="https://img.shields.io/badge/version-v1.4.0-16A34A?style=for-the-badge" />
   </p>
 </div>
 
@@ -22,7 +22,7 @@
 - **成绩对比**：支持 WCA PK、one PK、同一选手 WCA/one 双平台对比、双平台 PR 与 PRPK
 - **绑定识别**：支持 QQ 绑定 WCAID / oneID，常用查询与 PK 命令可自动识别发送者或被艾特用户
 - **辅助查询**：支持同场魔友排行、宿敌统计、宿敌列表图、宿敌数据库版本查询、近期中国 WCA 比赛查询
-- **拍照查公式**：引用魔方照片发送“公式”，通过 CubeRoot 接口识别并返回各适用类别的首选公式；引用结果发送数字，展开该类的更多公式
+- **拍照查公式**：引用魔方照片发送“公式”，通过 CubeRoot 接口自动识别二阶、三阶、四阶魔方并返回各适用类别的首选公式；引用结果发送数字，展开该类的更多公式
 
 ## 指令
 
@@ -44,7 +44,7 @@
 | `/宿敌ls` | 生成宿敌选手列表图片，地区优先且最多展示 50 人 | `/宿敌ls`、`/宿敌ls @某人`、`/宿敌ls 2026ZHANG01` |
 | `/wca绑定` | 将当前 QQ 和 WCAID 绑定 | `/wca绑定 2026ZHANG01` |
 | `/one绑定` | 将当前 QQ 和 oneID 绑定 | `/one绑定 1234` |
-| `公式` | 通过 CubeRoot 接口识别被引用的单张魔方照片 | 引用图片发送 `公式`；引用结果发送 `1` 查看第 1 类的更多公式 |
+| `公式` | 通过 CubeRoot 接口识别被引用的单张二阶、三阶、四阶魔方照片 | 引用图片发送 `公式`；引用结果发送 `1` 查看第 1 类的更多公式 |
 | `/近期比赛` | 查询近期在中国举办的 WCA 比赛 | `/近期比赛` |
 | `/版本` | 查询宿敌后端当前数据库导出日期 | `/版本` |
 
@@ -54,6 +54,11 @@
 
 <details>
 <summary>查看历史版本</summary>
+
+### v1.4.0
+
+- 拍照查公式适配二阶和四阶：接口自动判断魔方项目，二阶支持 Ortega、CLL、EG、TCLL、TEG、LS 等公式集，四阶支持底下三层已复原时的 OLL/PLL Parity。
+- 结果按各项目公式集顺序展示，引用结果发送编号同样可以展开二阶、四阶的更多公式。
 
 ### v1.3.0
 

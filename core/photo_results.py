@@ -5,8 +5,66 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass
 
-PHOTO_SETS = ("pll", "oll", "cmll", "coll", "ell", "zbll", "ollcp", "1lll")
+PHOTO_SETS = (
+    "pll",
+    "oll",
+    "cmll",
+    "coll",
+    "ell",
+    "zbll",
+    "ollcp",
+    "1lll",
+    "ortega-oll",
+    "cll",
+    "eg1",
+    "eg2",
+    "ortega-pbl",
+    "tcll-plus",
+    "tcll-minus",
+    "teg2-plus",
+    "ls1",
+    "ls2",
+    "ls3",
+    "ls4",
+    "ls5",
+    "ls6",
+    "ls7",
+    "ls8",
+    "ls9",
+    "oll-parity",
+    "pll-parity",
+)
+SET_LABELS = {
+    "ortega-oll": "Ortega OLL",
+    "ortega-pbl": "Ortega PBL",
+    "tcll-plus": "TCLL+",
+    "tcll-minus": "TCLL-",
+    "teg2-plus": "TEG2+",
+    "oll-parity": "OLL Parity",
+    "pll-parity": "PLL Parity",
+}
 SUMMARY_FOOTER = "引用该消息发送编号，查看更多"
+
+
+def set_label(slug: str) -> str:
+    return SET_LABELS.get(slug, slug.upper())
+
+
+def puzzle_size(result: dict) -> int:
+    assumptions = result.get("assumptions")
+    if isinstance(assumptions, dict) and assumptions.get("puzzleSize") in (2, 3, 4):
+        return assumptions["puzzleSize"]
+    for item in [result.get("recognition"), *result.get("results", [])]:
+        if not isinstance(item, dict):
+            continue
+        match = item.get("match")
+        if isinstance(match, dict):
+            puzzle = match.get("puzzle")
+        else:
+            puzzle = item.get("puzzle")
+        if puzzle in {"2x2", "3x3", "4x4"}:
+            return int(puzzle[0])
+    return 3
 
 
 def matched_categories(result: dict) -> list[dict]:
@@ -15,7 +73,9 @@ def matched_categories(result: dict) -> list[dict]:
         for item in result.get("results", [])
         if item.get("status") == "found" and item.get("match")
     }
-    return [by_set[slug] for slug in PHOTO_SETS if slug in by_set]
+    ordered = [by_set[slug] for slug in PHOTO_SETS if slug in by_set]
+    ordered.extend(item for slug, item in by_set.items() if slug not in PHOTO_SETS)
+    return ordered
 
 
 @dataclass
@@ -79,13 +139,18 @@ def format_summary(result: dict) -> str:
     for number, category in enumerate(matched_categories(result), 1):
         match = category["match"]
         lines.extend(
-            ["", f"{number}. {category['set'].upper()} · {match['name']}", match["alg"]]
+            [
+                "",
+                f"{number}. {set_label(category['set'])} · {match['name']}",
+                match["alg"],
+            ]
         )
     for item in result.get("results", []):
+        label = set_label(item.get("set", ""))
         if item.get("status") == "error":
-            lines.append(f"\n{item['set'].upper()}：公式库暂时用不了呢~")
+            lines.append(f"\n{label}：公式库暂时用不了呢~")
         elif item.get("status") == "missing":
-            lines.append(f"\n{item['set'].upper()}：暂时没找到公式哦~")
+            lines.append(f"\n{label}：暂时没找到公式哦~")
     lines.extend(["", SUMMARY_FOOTER])
     return "\n".join(lines).strip()
 
@@ -93,7 +158,7 @@ def format_summary(result: dict) -> str:
 def format_alternatives(category: dict, max_chars: int = 2800) -> list[str]:
     match = category["match"]
     alternatives = category.get("alternatives") or []
-    heading = f"{category['set'].upper()} · {match['name']}"
+    heading = f"{set_label(category['set'])} · {match['name']}"
     if not alternatives:
         return [f"{heading}\n\n首选：{match['alg']}\n\n没有其他公式啦~"]
     pages = []

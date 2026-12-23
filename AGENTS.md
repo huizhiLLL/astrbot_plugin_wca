@@ -16,6 +16,6 @@ WCA 与 one 平台成绩查询工具集，包含 WCA 查询、one 查询、成�
 3. WCA 与 one 的项目映射、成绩格式化和排名展示是核心业务规则，改动时要优先保证兼容旧指令输出。
 4. 绑定数据应继续放在插件数据目录，不要写入源码目录；涉及数据结构变化时要考虑迁移和回退。
 5. 改动命令、配置项、输出规则或版本时，同步更新 `README.md`、`metadata.yaml` 和 `_conf_schema.json`。
-6. 拍照查公式保持单任务执行，通过 `https://api.cuberoot.me/v1/alg/photo` 识别；接口限制单张上传 1 MiB、单边 4096 像素、1600 万像素，并限制每 IP 每分钟 10 次。
+6. 拍照查公式保持单任务执行，通过 `https://api.cuberoot.me/v1/alg/photo` 自动识别二阶、三阶、四阶；接口限制单张上传 1 MiB、单边 4096 像素、1600 万像素，并限制每 IP 每分钟 10 次。
 7. 图片超过 1 MiB 时只在本地做压缩转码，不恢复本地识别逻辑；保留原有 8 MiB 输入上限，并处理接口错误、限流和超时提示。
 8. 改动拍照流程后同步更新 `docs/photo-lookup.md`、README 和测试；验证命令为 `python -m unittest discover -s tests -v`。

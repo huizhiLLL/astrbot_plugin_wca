@@ -10,7 +10,15 @@
 
 编号回复入口以优先级 10 注册，直接发送全部结果页后停止事件传播，避免同一数字再触发打乱等普通命令。不要在发送前停止事件，也不要把该入口改回只依赖默认优先级的生成器。
 
-`clients/cuberoot_photo_api.py` 将原图以 `POST https://api.cuberoot.me/v1/alg/photo` 上传，`Content-Type` 按文件头识别为 JPEG、PNG 或 WebP，不传 `sets`，由接口自动判断适用公式集。识别在 CubeRoot 服务端完成，返回的公式、备选公式和识别状态沿用原有结果模型。
+`clients/cuberoot_photo_api.py` 将原图以 `POST https://api.cuberoot.me/v1/alg/photo` 上传，`Content-Type` 按文件头识别为 JPEG、PNG 或 WebP，不传 `sets` 或项目参数，由接口自动判断魔方项目（二阶、三阶、四阶）和适用公式集。识别在 CubeRoot 服务端完成，返回的公式、备选公式和识别状态沿用原有结果模型。
+
+各项目的公式集与前提：
+
+- 三阶：PLL、OLL、CMLL、COLL、ELL、ZBLL、OLLCP、1LLL，默认标准配色、前两层已复原。
+- 二阶：Ortega OLL/PBL、CLL、EG1、EG2；接口先按底面同色识别，未命中时自动改按底面三格同色识别，对应 TCLL±、TEG2+、LS1–LS9。
+- 四阶：仅支持底下三层已复原且存在 PLL 特殊情况的 OLL Parity、PLL Parity。
+
+结果按各项目公式集顺序展示，引用结果发送编号同样适用于二阶和四阶。
 
 接口限制单张 1 MiB、单边 4096 像素、1600 万像素，并限制每个 IP 每分钟 10 次。插件读取图片的上限保持 8 MiB；超过 1 MiB 时在本地用 Pillow 按 EXIF 校正方向、转成 sRGB 并压缩为 JPEG 后上传，不做本地识别；超过 4096 像素或 1600 万像素仍直接拒绝。图片会发送到 CubeRoot 公共接口。
 
