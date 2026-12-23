@@ -1,7 +1,10 @@
 import json
+import re
+from datetime import date, datetime
+from typing import Any, Dict, List
+
 import aiohttp
-from datetime import datetime, date
-from typing import List, Dict, Any
+
 from astrbot.api import logger
 from astrbot.api.event import AstrMessageEvent
 
@@ -16,14 +19,8 @@ class RecentCompetitionsService:
     
     def __init__(
         self,
-        db_path: str | None = None,
         reaction_feedback: CommandReactionFeedback | None = None,
     ):
-        """
-        Args:
-            db_path: 保留参数以兼容旧代码，现在不再使用
-        """
-        # 不再需要数据库路径，但保留参数以兼容
         self.reaction_feedback = reaction_feedback or CommandReactionFeedback()
     
     async def _fetch_competitions_from_api(self, year: str = "current", type: str = "WCA") -> List[Dict[str, Any]]:
@@ -45,7 +42,7 @@ class RecentCompetitionsService:
                     params=params,
                     headers={
                         "Accept": "application/json",
-                        "User-Agent": "astrbot_plugin_wca/1.1",
+                        "User-Agent": "astrbot_plugin_wca",
                         "Referer": "https://cubing.com/competition",
                     },
                     timeout=aiohttp.ClientTimeout(total=10),
@@ -102,7 +99,6 @@ class RecentCompetitionsService:
             "Guangdong", "Beijing", "Shanghai", "Jiangsu", "Zhejiang", "Shandong",
         }
         
-        import re
         chinese_char_re = re.compile(r"[\u4e00-\u9fff]")
         
         for comp in competitions:

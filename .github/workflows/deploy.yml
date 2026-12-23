@@ -2,7 +2,7 @@ name: Update AstrBot plugin
 
 on:
   workflow_run:
-    workflows: [Test photo lookup]
+    workflows: [Test]
     types: [completed]
     branches: [master]
   workflow_dispatch:

@@ -21,7 +21,6 @@ def matched_categories(result: dict) -> list[dict]:
 @dataclass
 class PhotoQuery:
     scope: tuple[str, ...]
-    result: dict
     categories: list[dict]
     expires: float
     summary: str
@@ -46,7 +45,6 @@ class PhotoResultCache:
         token = secrets.token_hex(6)
         self._items[token] = PhotoQuery(
             scope,
-            result,
             matched_categories(result),
             now + self.ttl,
             format_summary(result),

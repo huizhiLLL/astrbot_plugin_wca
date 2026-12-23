@@ -140,12 +140,6 @@ def resolve_bound_wca_search_input(
     return bound_wca_id, None, str(sender_qq) if sender_qq is not None else None
 
 
-def strip_command_prefix(message: str, command_name: str) -> str:
-    text = (message or "").strip()
-    pattern = rf"^/?{re.escape(command_name)}"
-    return re.sub(pattern, "", text, count=1).strip()
-
-
 def strip_first_command_token(message: str) -> str:
     text = (message or "").strip()
     if not text:

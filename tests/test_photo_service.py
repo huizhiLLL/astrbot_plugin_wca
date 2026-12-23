@@ -1,12 +1,10 @@
 import copy
-import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from helpers import (
-    ROOT,
     At,
     Event,
     Image,
@@ -22,13 +20,11 @@ results = module("core.photo_results")
 
 
 def sample_result():
-    fixture = json.loads((ROOT / "tests/fixtures/expected.json").read_bytes())
     return {
         "status": "ok",
         "recognition": {
             "candidates": [{"frame": {"U": "yellow", "F": "green", "R": "red"}}]
         },
-        "applicableSets": ["oll", "cmll"],
         "results": [
             {
                 "set": "cmll",
@@ -41,7 +37,7 @@ def sample_result():
                 "status": "found",
                 "match": {
                     "name": "J+ (13)",
-                    "alg": fixture["libraries"]["oll"]["cases"][0]["algs"][0][0]["alg"],
+                    "alg": "R U R' F' U2 F",
                 },
                 "alternatives": [{"alg": "F R U R' U' F'"}],
             },
@@ -60,10 +56,8 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(check.filter(Event("公式", [*chain, At(qq="other")]), None))
 
     async def asyncSetUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.photo = service.WCAPhotoService(AsyncMock(), data_dir=Path(self.temp.name))
-        self.photo.runner.analyze = AsyncMock(return_value=sample_result())
-        self.photo.catalogs.schedule_refresh = lambda: None
+        self.photo = service.WCAPhotoService(AsyncMock())
+        self.photo.client.recognize = AsyncMock(return_value=sample_result())
         self.image_patch = patch.object(
             service, "image_bytes", AsyncMock(return_value=b"image")
         )
@@ -71,8 +65,6 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
 
     async def asyncTearDown(self):
         self.image_patch.stop()
-        await self.photo.close()
-        self.temp.cleanup()
 
     async def query(self, group="group-a"):
         event = Event(chain=[Reply(sender_id="user-a", chain=[Image()])], group=group)
@@ -91,7 +83,7 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
         event = Event("1", [Reply(message_str=text)], sender="another-user")
         output = await messages(self.photo.handle_follow_up(event))
         self.assertIn("F R U R' U' F'", output[0])
-        self.photo.runner.analyze.assert_awaited_once()
+        self.photo.client.recognize.assert_awaited_once()
         self.assertFalse(event.call_llm)
         self.assertTrue(event.stopped)
 
@@ -123,7 +115,7 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
         first = await query()
         changed = copy.deepcopy(sample_result())
         changed["results"][1]["alternatives"] = [{"alg": "SECOND QUERY"}]
-        self.photo.runner.analyze.return_value = changed
+        self.photo.client.recognize.return_value = changed
         second = await query()
         self.assertEqual(first, second)
         first_output = await messages(
@@ -199,7 +191,7 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
                 self.photo.handle(Event(chain=[Reply(chain=[Image()])]))
             )
             self.assertIn("另一张", output[0])
-            self.photo.runner.analyze.assert_not_called()
+            self.photo.client.recognize.assert_not_called()
             service.image_bytes.assert_not_called()
         finally:
             self.photo._lock.release()
@@ -208,7 +200,7 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
         for chain in ([], [Image()], [Reply(chain=[Image(), Image()])]):
             output = await messages(self.photo.handle(Event(chain=chain)))
             self.assertTrue(output)
-        self.photo.runner.analyze.assert_not_called()
+        self.photo.client.recognize.assert_not_called()
 
     async def test_uncertain_solved_and_timeout_do_not_create_query(self):
         for status, text in (
@@ -216,21 +208,24 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
             ("no-grid", "魔方"),
             ("ok", "复原"),
         ):
-            self.photo.runner.analyze.return_value = {
-                "status": status,
-                "results": [],
-                "applicableSets": [],
-            }
+            self.photo.client.recognize.return_value = {"status": status, "results": []}
             output = await messages(
                 self.photo.handle(Event(chain=[Reply(chain=[Image()])]))
             )
             self.assertIn(text, output[0])
             self.assertNotIn("公式查询：", output[0])
-        self.photo.runner.analyze.side_effect = service.PhotoError("timeout")
+        self.photo.client.recognize.side_effect = service.PhotoError("timeout")
         output = await messages(
             self.photo.handle(Event(chain=[Reply(chain=[Image()])]))
         )
         self.assertIn("超时", output[0])
+
+    async def test_rate_limit_has_distinct_message(self):
+        self.photo.client.recognize.side_effect = service.PhotoError("rate_limited")
+        output = await messages(
+            self.photo.handle(Event(chain=[Reply(chain=[Image()])]))
+        )
+        self.assertIn("有点多", output[0])
 
 
 class CacheTests(unittest.TestCase):

@@ -32,7 +32,7 @@ from .services.wca_photo import PhotoCommandFilter, PhotoFollowUpFilter, WCAPhot
 from .services.wca_selection import WCASelectionFilter, WCASelectionService
 
 
-@register("wca", "huizhiLLL", "WCA成绩查询与拍照查公式插件", "1.2.3")
+@register("wca", "huizhiLLL", "WCA成绩查询与拍照查公式插件", "1.3.0")
 class WCAPlugin(Star):
     """WCA 与 one 成绩查询插件"""
 
@@ -67,10 +67,7 @@ class WCAPlugin(Star):
         self.selection_service = WCASelectionService()
         self.wca_friends: WCAFriendsService | None = None
         self.competition_history_service: WCACompetitionHistoryService | None = None
-        self.photo_service = WCAPhotoService(
-            self.command_reaction_feedback,
-            node_path=str(config.get("photo_node_path", "node")),
-        )
+        self.photo_service = WCAPhotoService(self.command_reaction_feedback)
 
     async def initialize(self):
         """插件初始化"""
@@ -441,7 +438,6 @@ class WCAPlugin(Star):
 
     async def terminate(self):
         """插件销毁"""
-        await self.photo_service.close()
         if self.one_client:
             await self.one_client.close()
         return

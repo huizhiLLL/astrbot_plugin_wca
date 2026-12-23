@@ -12,9 +12,12 @@ import aiohttp
 import astrbot.api.message_components as Comp
 from astrbot.api import logger
 from astrbot.api.event import AstrMessageEvent, filter
-from astrbot.api.star import StarTools
 
-from ..clients.photo_catalogs import PhotoCatalogStore
+from ..clients.cuberoot_photo_api import (
+    CubeRootPhotoAPIClient,
+    MAX_IMAGE_BYTES,
+    PhotoError,
+)
 from ..core.photo_results import (
     SUMMARY_FOOTER,
     PhotoResultCache,
@@ -22,7 +25,6 @@ from ..core.photo_results import (
     format_summary,
     matched_categories,
 )
-from ..core.photo_runner import MAX_IMAGE_BYTES, PhotoError, PhotoRunner
 
 QUERY_HEADING = re.compile(r"^1\. (?:PLL|OLL|CMLL|COLL|ELL|ZBLL|OLLCP|1LLL) · ")
 
@@ -125,11 +127,11 @@ async def image_bytes(image: Comp.Image) -> bytes:
 
 
 ERROR_MESSAGES = {
-    "node_missing": "拍照识别还没配置好，请联系管理员哦~",
     "image_too_large": "图片有点大哦，缩小后再试试~",
     "image_unavailable": "图片读取失败啦，请重新发图后再引用查询哦~",
     "invalid_image": "这张图片读不了呢，换张 JPG、PNG 或 WebP 试试~",
     "timeout": "识别超时啦，换张清晰的照片再试试~",
+    "rate_limited": "查询的人有点多呢，稍后再试试吧~",
     "unavailable": "识别出了点小状况，请稍后再试哦~",
 }
 RECOGNITION_MESSAGES = {
@@ -141,12 +143,8 @@ RECOGNITION_MESSAGES = {
 
 
 class WCAPhotoService:
-    def __init__(
-        self, reaction_feedback, node_path: str = "node", data_dir: Path | None = None
-    ):
-        directory = data_dir or StarTools.get_data_dir("astrbot_plugin_wca")
-        self.runner = PhotoRunner(directory, node_path)
-        self.catalogs = PhotoCatalogStore(directory)
+    def __init__(self, reaction_feedback):
+        self.client = CubeRootPhotoAPIClient()
         self.cache = PhotoResultCache()
         self.reaction_feedback = reaction_feedback
         self._lock = asyncio.Lock()
@@ -178,9 +176,7 @@ class WCAPhotoService:
                 await self.reaction_feedback.send_processing_reaction(event)
                 try:
                     body = await image_bytes(images[0])
-                    result = await self.runner.analyze(
-                        body, await self.catalogs.catalog_path()
-                    )
+                    result = await self.client.recognize(body)
                 except PhotoError as error:
                     logger.warning(f"拍照识别失败：{error.code}")
                     yield event.plain_result(
@@ -192,7 +188,6 @@ class WCAPhotoService:
                         ERROR_MESSAGES["image_unavailable"]
                     ).use_t2i(False)
                     return
-                self.catalogs.schedule_refresh()
                 status = result.get("status")
                 if status in RECOGNITION_MESSAGES:
                     text = RECOGNITION_MESSAGES[status]
@@ -212,9 +207,9 @@ class WCAPhotoService:
                         self.cache.put(query_scope(event), result, message_id)
                         return
                     text = text.removesuffix("\n\n" + SUMMARY_FOOTER)
-                elif status == "ok" and not result.get("applicableSets"):
+                elif status == "ok" and not result.get("results"):
                     text = "已经复原啦，无需公式~"
-                elif status == "corners-only" and not result.get("applicableSets"):
+                elif status == "corners-only" and not result.get("results"):
                     text = "顶层角块已经完成啦，无需 CMLL 公式~"
                 else:
                     text = "没找到合适的公式呢，换张照片试试吧~"
@@ -267,7 +262,3 @@ class WCAPhotoService:
                 yield event.plain_result(page).use_t2i(False)
         finally:
             event.stop_event()
-
-    async def close(self) -> None:
-        await self.catalogs.close()
-        await self.runner.close()
