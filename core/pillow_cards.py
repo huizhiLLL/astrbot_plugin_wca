@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import unicodedata
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
@@ -72,8 +73,20 @@ SCALE = 2
 CANVAS_WIDTH = 1280 * SCALE
 PADDING_X = 52 * SCALE
 PADDING_Y = 42 * SCALE
-HELP_CARD_GAP = 22 * SCALE
-HELP_ROW_HEIGHT = 118 * SCALE
+HELP_CARD_COLUMN_GAP = 22 * SCALE
+HELP_CARD_ROW_GAP = 18 * SCALE
+HELP_CARD_PADDING_X = 26 * SCALE
+HELP_CARD_PADDING_Y = 18 * SCALE
+HELP_CARD_SECTION_GAP = 8 * SCALE
+HELP_CARD_DIVIDER_GAP = 6 * SCALE
+HELP_CARD_ACCENT_WIDTH = 5 * SCALE
+HELP_CARD_ACCENT_INSET = 9 * SCALE
+HELP_CARD_ACCENT_MARGIN = 14 * SCALE
+HELP_DESC_LINE_GAP = 10 * SCALE
+HELP_EXAMPLE_LINE_GAP = 8 * SCALE
+HELP_CARD_TOP = 148 * SCALE
+HELP_CARD_BOTTOM_PADDING = 42 * SCALE
+HELP_CARD_RENDER_VERSION = 2
 PERSON_ROW_HEIGHT = 56 * SCALE
 
 
@@ -213,15 +226,30 @@ def _draw_text(
     text: str,
     font: FontStack | ImageFont.ImageFont,
     fill: str,
+    stroke_width: int = 0,
 ) -> None:
     text = str(text or "")
     if not isinstance(font, FontStack):
-        draw.text(xy, text, font=font, fill=fill)
+        draw.text(
+            xy,
+            text,
+            font=font,
+            fill=fill,
+            stroke_width=stroke_width,
+            stroke_fill=fill,
+        )
         return
 
     x, y = xy
     for run_text, run_font in _iter_font_runs(text, font):
-        draw.text((x, y), run_text, font=run_font, fill=fill)
+        draw.text(
+            (x, y),
+            run_text,
+            font=run_font,
+            fill=fill,
+            stroke_width=stroke_width,
+            stroke_fill=fill,
+        )
         x += _text_width(draw, run_text, run_font)
 
 
@@ -244,52 +272,174 @@ def _iter_font_runs(
         yield current_text, current_font
 
 
+@dataclass
+class _HelpCell:
+    box: tuple[int, int, int, int]
+    name: str
+    name_pos: tuple[int, int]
+    divider: tuple[int, int, int]
+    desc_lines: list[str]
+    desc_pos: tuple[int, int]
+    example_lines: list[str]
+    example_pos: tuple[int, int]
+
+
+def _layout_help_cards(
+    draw: ImageDraw.ImageDraw,
+    commands: list[dict],
+    fonts: FontBook,
+) -> tuple[list[_HelpCell], int]:
+    content_width = CANVAS_WIDTH - PADDING_X * 2
+    cell_width = (content_width - HELP_CARD_COLUMN_GAP) // 2
+    text_width = cell_width - HELP_CARD_PADDING_X * 2
+    name_height = _text_line_height(draw, fonts.h3, 0)
+    desc_line_height = _text_line_height(draw, fonts.body, HELP_DESC_LINE_GAP)
+    example_line_height = _text_line_height(
+        draw, fonts.body_small, HELP_EXAMPLE_LINE_GAP
+    )
+
+    cells: list[_HelpCell] = []
+    row_top = HELP_CARD_TOP
+    for start in range(0, len(commands), 2):
+        prepared = []
+        for column, command in enumerate(commands[start : start + 2]):
+            name = str(command.get("name", ""))
+            desc_lines = _wrap_text(
+                draw,
+                str(command.get("desc", "")),
+                fonts.body,
+                max_width=text_width,
+            )
+            example_lines = _wrap_text(
+                draw,
+                f"示例：{command.get('example', '')}",
+                fonts.body_small,
+                max_width=text_width,
+            )
+            height = (
+                HELP_CARD_PADDING_Y * 2
+                + name_height
+                + len(desc_lines) * desc_line_height
+                + len(example_lines) * example_line_height
+                + HELP_CARD_DIVIDER_GAP * 2
+                + HELP_CARD_SECTION_GAP
+            )
+            prepared.append((column, name, desc_lines, example_lines, height))
+
+        row_height = max(item[4] for item in prepared)
+        for column, name, desc_lines, example_lines, _ in prepared:
+            left = PADDING_X + column * (cell_width + HELP_CARD_COLUMN_GAP)
+            box = (left, row_top, left + cell_width, row_top + row_height)
+            text_x = left + HELP_CARD_PADDING_X
+            name_pos = (text_x, row_top + HELP_CARD_PADDING_Y)
+            divider_y = name_pos[1] + name_height + HELP_CARD_DIVIDER_GAP
+            divider = (text_x, box[2] - HELP_CARD_PADDING_X, divider_y)
+            desc_y = divider_y + HELP_CARD_DIVIDER_GAP
+            desc_pos = (text_x, desc_y)
+            example_y = (
+                desc_y + len(desc_lines) * desc_line_height + HELP_CARD_SECTION_GAP
+            )
+            example_pos = (text_x, example_y)
+            cells.append(
+                _HelpCell(
+                    box=box,
+                    name=name,
+                    name_pos=name_pos,
+                    divider=divider,
+                    desc_lines=desc_lines,
+                    desc_pos=desc_pos,
+                    example_lines=example_lines,
+                    example_pos=example_pos,
+                )
+            )
+        row_top += row_height + HELP_CARD_ROW_GAP
+
+    content_bottom = row_top - HELP_CARD_ROW_GAP if cells else HELP_CARD_TOP
+    return cells, content_bottom
+
+
 def render_cube_help_card(data: dict[str, object]) -> bytes:
     fonts = FontBook()
-    commands = list(data.get("commands", []))
-    canvas_height = max(680 * SCALE, 240 * SCALE + max(1, len(commands)) * HELP_ROW_HEIGHT)
+    commands = [
+        command
+        for command in list(data.get("commands", []))
+        if isinstance(command, dict)
+    ]
+    measure = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    cells, content_bottom = _layout_help_cards(measure, commands, fonts)
+    canvas_height = max(
+        360 * SCALE,
+        content_bottom + 28 * SCALE + HELP_CARD_BOTTOM_PADDING,
+    )
     image = Image.new("RGB", (CANVAS_WIDTH, canvas_height), CARD_BG)
     draw = ImageDraw.Draw(image)
 
-    _draw_rounded_panel(draw, (32 * SCALE, 28 * SCALE, CANVAS_WIDTH - 32 * SCALE, canvas_height - 28 * SCALE), radius=28 * SCALE)
+    _draw_rounded_panel(
+        draw,
+        (
+            32 * SCALE,
+            28 * SCALE,
+            CANVAS_WIDTH - 32 * SCALE,
+            canvas_height - 28 * SCALE,
+        ),
+        radius=28 * SCALE,
+    )
 
     title = str(data.get("title", "Cube 命令帮助"))
     subtitle = str(data.get("subtitle", ""))
     title_y = 56 * SCALE
     _draw_text(draw, (PADDING_X, title_y), title, fonts.title, TITLE_COLOR)
-    _draw_text(draw, (PADDING_X, title_y + 56 * SCALE), subtitle, fonts.subtitle, MUTED_TEXT)
+    _draw_text(
+        draw,
+        (PADDING_X, title_y + 56 * SCALE),
+        subtitle,
+        fonts.subtitle,
+        MUTED_TEXT,
+    )
 
-    top = 148 * SCALE
-    content_width = CANVAS_WIDTH - PADDING_X * 2
-    for index, command in enumerate(commands):
-        if not isinstance(command, dict):
-            continue
-        row_top = top + index * HELP_ROW_HEIGHT
-        row_box = (
-            PADDING_X,
-            row_top,
-            PADDING_X + content_width,
-            row_top + HELP_ROW_HEIGHT - 14 * SCALE,
+    for cell in cells:
+        _draw_rounded_panel(
+            draw,
+            cell.box,
+            radius=20 * SCALE,
+            fill=PANEL_BG,
+            outline=PANEL_BORDER,
         )
-        fill = TABLE_ALT_BG if index % 2 == 0 else PANEL_BG
-        _draw_rounded_panel(draw, row_box, radius=20 * SCALE, fill=fill, outline=PANEL_BORDER)
-
-        name = str(command.get("name", ""))
-        desc = str(command.get("desc", ""))
-        example = str(command.get("example", ""))
-
-        _draw_text(draw, (row_box[0] + 22 * SCALE, row_box[1] + 18 * SCALE), name, fonts.h3, ACCENT)
-        desc_lines = _wrap_text(draw, desc, fonts.body, max_width=420 * SCALE, max_lines=2)
-        example_lines = _wrap_text(draw, example, fonts.body_small, max_width=520 * SCALE, max_lines=2)
-
-        _draw_lines(draw, desc_lines, (row_box[0] + 220 * SCALE, row_box[1] + 16 * SCALE), fonts.body, TEXT_COLOR, 10 * SCALE)
+        accent_left = cell.box[0] + HELP_CARD_ACCENT_INSET
+        draw.rounded_rectangle(
+            (
+                accent_left,
+                cell.box[1] + HELP_CARD_ACCENT_MARGIN,
+                accent_left + HELP_CARD_ACCENT_WIDTH,
+                cell.box[3] - HELP_CARD_ACCENT_MARGIN,
+            ),
+            radius=HELP_CARD_ACCENT_WIDTH // 2,
+            fill=ACCENT,
+        )
+        _draw_text(
+            draw, cell.name_pos, cell.name, fonts.h3, ACCENT, stroke_width=1
+        )
+        divider_x1, divider_x2, divider_y = cell.divider
+        draw.line(
+            (divider_x1, divider_y, divider_x2, divider_y),
+            fill=DIVIDER,
+            width=1 * SCALE,
+        )
         _draw_lines(
             draw,
-            [f"示例：{line}" if i == 0 else f"      {line}" for i, line in enumerate(example_lines)],
-            (row_box[0] + 220 * SCALE, row_box[1] + 50 * SCALE),
+            cell.desc_lines,
+            cell.desc_pos,
+            fonts.body,
+            TEXT_COLOR,
+            HELP_DESC_LINE_GAP,
+        )
+        _draw_lines(
+            draw,
+            cell.example_lines,
+            cell.example_pos,
             fonts.body_small,
             MUTED_TEXT,
-            8 * SCALE,
+            HELP_EXAMPLE_LINE_GAP,
         )
 
     return _image_to_png_bytes(image)
@@ -787,6 +937,15 @@ def _wrap_text(
     return lines
 
 
+def _text_line_height(
+    draw: ImageDraw.ImageDraw,
+    font: FontStack | ImageFont.ImageFont,
+    gap: int,
+) -> int:
+    bbox = _text_bbox(draw, "测试Ag", font)
+    return bbox[3] - bbox[1] + gap
+
+
 def _draw_lines(
     draw: ImageDraw.ImageDraw,
     lines: Iterable[str],
@@ -796,8 +955,7 @@ def _draw_lines(
     gap: int,
 ) -> None:
     x, y = origin
-    bbox = _text_bbox(draw, "测试Ag", font)
-    line_height = bbox[3] - bbox[1] + gap
+    line_height = _text_line_height(draw, font, gap)
     for index, line in enumerate(lines):
         _draw_text(draw, (x, y + index * line_height), line, font, fill)
 

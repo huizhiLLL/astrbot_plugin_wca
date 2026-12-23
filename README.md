@@ -10,7 +10,7 @@
   <p>
     <img alt="AstrBot Plugin" src="https://img.shields.io/badge/AstrBot-Plugin-2F80ED?style=for-the-badge" />
     <img alt="WCA API" src="https://img.shields.io/badge/WCA-API-EA4335?style=for-the-badge" />
-    <img alt="Version v1.4.0" src="https://img.shields.io/badge/version-v1.4.0-16A34A?style=for-the-badge" />
+    <img alt="Version v1.4.1" src="https://img.shields.io/badge/version-v1.4.1-16A34A?style=for-the-badge" />
   </p>
 </div>
 
@@ -54,6 +54,11 @@
 
 <details>
 <summary>查看历史版本</summary>
+
+### v1.4.1
+
+- 重排 `/cube帮助` 图片为双列布局，修复较长描述与示例重叠的问题。
+- 帮助图片增加本地缓存，命令说明未变化时直接复用，重复查询更快。
 
 ### v1.4.0
 

@@ -32,7 +32,7 @@ from .services.wca_photo import PhotoCommandFilter, PhotoFollowUpFilter, WCAPhot
 from .services.wca_selection import WCASelectionFilter, WCASelectionService
 
 
-@register("wca", "huizhiLLL", "WCA成绩查询与拍照查公式插件", "1.4.0")
+@register("wca", "huizhiLLL", "WCA成绩查询与拍照查公式插件", "1.4.1")
 class WCAPlugin(Star):
     """WCA 与 one 成绩查询插件"""
 
