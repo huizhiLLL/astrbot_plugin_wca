@@ -45,6 +45,7 @@ def prepare_cube_help_data() -> dict[str, object]:
         "commands": [
             {"name": "公式", "desc": "引用魔方照片查公式，再引用结果发送数字查看更多", "example": "引用图片发送 公式；引用结果发送 1"},
             {"name": "/wca", "desc": "查询 WCA 个人成绩", "example": "/wca 李华 或 /wca @某人"},
+            {"name": "/wca参赛", "desc": "查询选手已公示的 WCA 参赛记录", "example": "/wca参赛 2009ZEMD01"},
             {"name": "/wcalive", "desc": "查询包含近期未公示成绩的 WCA 个人成绩", "example": "/wcalive 李华 或 /wcalive @某人"},
             {"name": "/one", "desc": "查询 one 平台个人成绩", "example": "/one 李华 或 /one 1234"},
             {"name": "/wca绑定", "desc": "绑定你的 WCAID 到 QQ", "example": "/wca绑定 2026LIHU01"},

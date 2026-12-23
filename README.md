@@ -34,6 +34,7 @@
 | `/wcapk` | 比较两位选手的 wca 成绩 | `/wcapk @某人`、`/wcapk @甲 @乙`、`/wcapk 张伟 李华` |
 | `/onepk` | 比较两位选手的 one 成绩 | `/onepk @某人`、`/onepk @甲 @乙`、`/onepk 张伟 李华` |
 | `/wcapic` | 生成个人最佳记录图片 | `/wcapic`、`/wcapic @某人`、`/wcapic 张伟` |
+| `/wca参赛`、`/wca 参赛` | 查询选手已公示的 WCA 参赛记录，按日期倒序；优先用粗饼中文赛名，未收录时保留 WCA 原名 | `/wca参赛 2009ZEMD01`、`/wca参赛 @某人` |
 | `/wcalive` | 查询包含近期未公示成绩的 WCA 个人记录 | `/wcalive 甘瑞嘉`、`/wcalive 2026GANR01` |
 | `/pktwo` | 比较同一选手在 WCA 与 one 两个平台的成绩 | `/pktwo 2026ZHANG01 1234` |
 | `/pr` | 查询双平台 PR；同名可手动指定 WCAID/oneID | `/pr`、`/pr @某人`、`/pr 2026ZHANG01 1234` |

@@ -84,7 +84,7 @@ class DispatchTests(unittest.IsolatedAsyncioTestCase):
         namespace = {"AstrMessageEvent": Event}
         exec(compile(ast.Module(body=[method], type_ignores=[]), str(ROOT / "main.py"), "exec"), namespace)
         handler = namespace["wca_selection_follow_up"]
-        for command in ("wca", "wcalive", "wcapic", "nemesis", "nemesis_list"):
+        for command in ("wca", "wcalive", "wcapic", "nemesis", "nemesis_list", "competition_history"):
             calls = []
             async def run(event, selected=None, label=command):
                 calls.append((label, selected))
@@ -94,6 +94,7 @@ class DispatchTests(unittest.IsolatedAsyncioTestCase):
                 selection_service=types.SimpleNamespace(resolve=lambda event: ({"id": "chosen"}, command, None)),
                 wca_command_service=service, wca_live_command_service=service,
                 wca_pic=service, wca_nemesis=service,
+                competition_history_service=service,
             )
             event = Event("1")
             sent = []

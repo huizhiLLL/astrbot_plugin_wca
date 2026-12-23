@@ -113,8 +113,13 @@ def extract_mentioned_qqs(event: Any) -> list[str]:
 def resolve_bound_wca_search_input(
     event: Any,
     bindings: WCABindingStore,
+    *,
+    command_args: str | None = None,
 ) -> tuple[str, str | None, str | None]:
-    search_input = strip_first_command_token(getattr(event, "message_str", ""))
+    search_input = (
+        strip_first_command_token(getattr(event, "message_str", ""))
+        if command_args is None else command_args
+    )
     target_qq = extract_first_mentioned_qq(event)
 
     if target_qq:

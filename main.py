@@ -6,7 +6,7 @@ from .clients.one_api import OneRecordHandler, PersonalRecordAPIClient
 from .clients.cuberoot_live_api import CubeRootLiveAPIClient
 from .core.one_bindings import OneBindingStore
 from .core.reaction_feedback import CommandReactionFeedback
-from .core.wca_bindings import WCABindingStore
+from .core.wca_bindings import WCABindingStore, strip_first_command_token
 from .core.wca_query import (
     WCAQuery,
     WCACommandService,
@@ -19,6 +19,7 @@ from .services.wca_cross_platform import (
     WCAPRPKService,
     WCAPRService,
 )
+from .services.wca_competition_history import WCACompetitionHistoryService
 from .services.wca_help import WCACubeHelpService
 from .services.wca_nemesis import WCANemesisService, WCAVersionService
 from .services.wca_pic import WCAPicService
@@ -63,6 +64,7 @@ class WCAPlugin(Star):
             emoji_id=int(config.get("command_reaction_emoji_id", 181)),
         )
         self.selection_service = WCASelectionService()
+        self.competition_history_service: WCACompetitionHistoryService | None = None
         self.photo_service = WCAPhotoService(
             self.command_reaction_feedback,
             node_path=str(config.get("photo_node_path", "node")),
@@ -73,6 +75,9 @@ class WCAPlugin(Star):
         try:
             # 纯 API 模式，无需本地数据库
             self.wca_query = WCAQuery()
+            self.competition_history_service = WCACompetitionHistoryService(
+                self.wca_query, self.wca_bindings, self.selection_service
+            )
             self.wca_command_service = WCACommandService(
                 self.wca_query, self.wca_bindings
             )
@@ -172,7 +177,11 @@ class WCAPlugin(Star):
                 "nemesis": self.wca_nemesis.handle,
                 "nemesis_list": self.wca_nemesis.handle_list,
             }
-            async for result in handlers[command](event, selected=selected):
+            if command == "competition_history":
+                handler = self.competition_history_service.handle
+            else:
+                handler = handlers[command]
+            async for result in handler(event, selected=selected):
                 await event.send(result)
         finally:
             event.stop_event()
@@ -206,13 +215,31 @@ class WCAPlugin(Star):
 
     @filter.command("wca", alias={"WCA"})
     async def wca_command(self, event: AstrMessageEvent):
-        """查询 WCA 选手信息"""
+        """查询 WCA 选手信息，或兼容输入法插空格的参赛子命令。"""
+        parts = strip_first_command_token(event.message_str).split(maxsplit=1)
+        if parts and parts[0] == "参赛":
+            async for result in self._show_wca_competitions(event, parts[1] if len(parts) > 1 else ""):
+                yield result
+            return
         if not self.wca_command_service:
             yield event.plain_result(
                 "哎呀，初始化 WCA 查询出错啦，请稍后再试哦！"
             ).use_t2i(False)
             return
         async for result in self.wca_command_service.handle(event):
+            yield result
+
+    @filter.command("wca参赛", alias={"WCA参赛"})
+    async def wca_competitions_command(self, event: AstrMessageEvent):
+        """查询选手已公示的 WCA 参赛记录。"""
+        async for result in self._show_wca_competitions(event):
+            yield result
+
+    async def _show_wca_competitions(self, event: AstrMessageEvent, command_args: str | None = None):
+        if not self.competition_history_service:
+            yield event.plain_result("参赛查询还没初始化好，请稍后再试").use_t2i(False)
+            return
+        async for result in self.competition_history_service.handle(event, command_args=command_args):
             yield result
 
     @filter.command("wcalive", alias={"WCALIVE"})
