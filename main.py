@@ -20,6 +20,7 @@ from .services.wca_cross_platform import (
     WCAPRService,
 )
 from .services.wca_competition_history import WCACompetitionHistoryService
+from .services.wca_friends import WCAFriendsService
 from .services.wca_help import WCACubeHelpService
 from .services.wca_nemesis import WCANemesisService, WCAVersionService
 from .services.wca_pic import WCAPicService
@@ -31,7 +32,7 @@ from .services.wca_photo import PhotoCommandFilter, PhotoFollowUpFilter, WCAPhot
 from .services.wca_selection import WCASelectionFilter, WCASelectionService
 
 
-@register("wca", "huizhiLLL", "WCA成绩查询与拍照查公式插件", "1.2.2")
+@register("wca", "huizhiLLL", "WCA成绩查询与拍照查公式插件", "1.2.3")
 class WCAPlugin(Star):
     """WCA 与 one 成绩查询插件"""
 
@@ -64,6 +65,7 @@ class WCAPlugin(Star):
             emoji_id=int(config.get("command_reaction_emoji_id", 181)),
         )
         self.selection_service = WCASelectionService()
+        self.wca_friends: WCAFriendsService | None = None
         self.competition_history_service: WCACompetitionHistoryService | None = None
         self.photo_service = WCAPhotoService(
             self.command_reaction_feedback,
@@ -77,6 +79,10 @@ class WCAPlugin(Star):
             self.wca_query = WCAQuery()
             self.competition_history_service = WCACompetitionHistoryService(
                 self.wca_query, self.wca_bindings, self.selection_service
+            )
+            self.wca_friends = WCAFriendsService(
+                self.wca_query, self.wca_bindings, self.selection_service,
+                self.command_reaction_feedback,
             )
             self.wca_command_service = WCACommandService(
                 self.wca_query, self.wca_bindings
@@ -179,6 +185,8 @@ class WCAPlugin(Star):
             }
             if command == "competition_history":
                 handler = self.competition_history_service.handle
+            elif command == "friends":
+                handler = self.wca_friends.handle
             else:
                 handler = handlers[command]
             async for result in handler(event, selected=selected):
@@ -321,6 +329,15 @@ class WCAPlugin(Star):
             ).use_t2i(False)
             return
         async for result in self.prpk_service.handle(event):
+            yield result
+
+    @filter.command("魔友", alias={"最亲密魔友", "wca魔友", "WCA魔友"})
+    async def wca_friends_command(self, event: AstrMessageEvent):
+        """查询同场参加 WCA 比赛次数最多的选手。"""
+        if not self.wca_friends:
+            yield event.plain_result("魔友查询还没初始化好，请稍后再试").use_t2i(False)
+            return
+        async for result in self.wca_friends.handle(event):
             yield result
 
     @filter.command("宿敌")
